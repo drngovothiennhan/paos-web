@@ -1,5 +1,5 @@
-/* Service Worker cho PAOS Web Lite: cache tài nguyên tĩnh để chạy offline thực thụ. */
-const CACHE_NAME = 'paos-web-lite-v3';
+/* Service Worker cho PAOS Web Lite: network-first cho HTML/CSS/JS để luôn nhận bản mới ngay, fallback cache khi offline. */
+const CACHE_NAME = 'paos-web-lite-v4';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -33,21 +33,18 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  // Chỉ cache tài nguyên cùng nguồn (không đụng tới các cuộc gọi API AI bên ngoài)
   if (url.origin !== self.location.origin) return;
 
+  // Network-first: có mạng luôn lấy bản mới nhất rồi cập nhật cache; mất mạng mới dùng cache
   event.respondWith(
-    caches.match(req).then((cached) => {
-      const fetched = fetch(req)
-        .then((res) => {
-          if (res && res.status === 200) {
-            const clone = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
-          }
-          return res;
-        })
-        .catch(() => cached);
-      return cached || fetched;
-    })
+    fetch(req)
+      .then((res) => {
+        if (res && res.status === 200) {
+          const clone = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
+        }
+        return res;
+      })
+      .catch(() => caches.match(req))
   );
 });
