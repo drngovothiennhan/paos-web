@@ -1,4 +1,4 @@
-/* Logic giao diện cho PAOS Web Lite (PWA cộng đồng, 100% client-side). */
+/* Logic giao diện cho PAOS Web Lite (PWA cộng đồng, đồng bộ thiết kế PAOS Web chính). */
 (function () {
   'use strict';
 
@@ -7,13 +7,64 @@
   const store = window.PaosStorage.createStore(window.localStorage, N);
   const $ = (id) => document.getElementById(id);
 
-  let coreSkills = [];     // [{ kyNang, loi: true }]
-  let allSkills = [];      // [{ kyNang, loi, bat, pack }]
+  let coreSkills = [];
+  let allSkills = [];
   let activeChatId = null;
-  let pendingAttachment = null; // { name, text }
+  let pendingAttachment = null;
   let deferredInstall = null;
+  let toastTimer = null;
 
-  // ---------- PWA & Trạng thái mạng ----------
+  const PROVIDER_COLORS = {
+    deepseek: '#2563eb',
+    gemini: '#0d9488',
+    openai: '#10a37f',
+    claude: '#d97706',
+    ollama: '#6366f1',
+    custom: '#475569',
+  };
+
+  function toast(msg) {
+    const el = $('toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+  }
+
+  // ---------- Theme & Style (Sáng/Tối + Ngọc/Giấy/Obsidian) ----------
+  function applyAppearance() {
+    const savedTheme = localStorage.getItem('paos.web.theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    const savedStyle = localStorage.getItem('paos.web.style') || 'default';
+    document.documentElement.dataset.theme = savedTheme;
+    if (savedStyle === 'default') delete document.documentElement.dataset.style;
+    else document.documentElement.dataset.style = savedStyle;
+
+    const meta = $('metaThemeColor');
+    if (meta) meta.content = savedTheme === 'dark' ? '#081211' : '#e9f4f2';
+
+    document.querySelectorAll('[data-style-pick]').forEach((b) => {
+      b.classList.toggle('on', b.dataset.stylePick === savedStyle);
+    });
+  }
+
+  function toggleTheme() {
+    const cur = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    localStorage.setItem('paos.web.theme', cur);
+    applyAppearance();
+  }
+
+  if ($('themeToggle')) $('themeToggle').onclick = toggleTheme;
+  if ($('mobThemeBtn')) $('mobThemeBtn').onclick = toggleTheme;
+  document.querySelectorAll('[data-style-pick]').forEach((b) => {
+    b.onclick = () => {
+      localStorage.setItem('paos.web.style', b.dataset.stylePick);
+      applyAppearance();
+    };
+  });
+  applyAppearance();
+
+  // ---------- PWA & Service Worker ----------
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
@@ -23,8 +74,7 @@
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     deferredInstall = e;
-    const btn = $('installBtn');
-    if (btn) btn.style.display = 'inline-block';
+    if ($('installBtn')) $('installBtn').style.display = 'inline-flex';
   });
 
   if ($('installBtn')) {
@@ -37,38 +87,25 @@
     };
   }
 
-  function updateStatusBadge() {
-    const b = $('statusBadge');
-    const cfg = store.getAiConfig();
-    const preset = P.PRESETS[cfg.provider] || P.PRESETS.custom;
-    if (!navigator.onLine) {
-      b.textContent = 'Đang offline (lệnh ngắn sẵn sàng)';
-      b.className = 'badge warn';
-    } else if (!preset.needKey || cfg.apiKey) {
-      b.textContent = preset.ten + ' sẵn sàng';
-      b.className = 'badge ok';
-    } else {
-      b.textContent = 'Chế độ offline (chưa gắn API key)';
-      b.className = 'badge';
+  // ---------- Điều hướng View ----------
+  function go(viewName) {
+    document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === 'view-' + viewName));
+    document.querySelectorAll('[data-nav]').forEach((b) => {
+      if (b.classList.contains('bento-card') || b.classList.contains('ib') || b.classList.contains('fab')) return;
+      b.classList.toggle('on', b.dataset.nav === viewName);
+    });
+    if (viewName === 'chat') {
+      ensureActiveChat();
+      renderActiveChat();
     }
-    const info = $('activeAiInfo');
-    if (info) {
-      info.textContent = (!preset.needKey || cfg.apiKey)
-        ? preset.ten + ' · ' + (cfg.model || preset.defaultModel)
-        : 'Chưa gắn khóa API — đang chạy lệnh offline (vào Cài đặt AI để dán khóa)';
-    }
+    if (viewName === 'home') renderHome();
   }
-  window.addEventListener('online', updateStatusBadge);
-  window.addEventListener('offline', updateStatusBadge);
 
-  // ---------- Chuyển tab ----------
-  document.querySelectorAll('.tab-btn').forEach((btn) => {
-    btn.onclick = () => {
-      const target = btn.dataset.tab;
-      document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b === btn));
-      document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('active', p.id === 'tab-' + target));
-    };
+  document.querySelectorAll('[data-nav]').forEach((btn) => {
+    btn.onclick = () => go(btn.dataset.nav);
   });
+
+  if ($('heroOrbBtn')) $('heroOrbBtn').onclick = () => go('chat');
 
   // ---------- Điều khoản lần đầu ----------
   if (!store.isTermsAccepted()) {
@@ -78,6 +115,206 @@
     store.acceptTerms();
     $('termsModal').classList.add('hidden');
   };
+
+  // ---------- Markdown an toàn gọn đẹp ----------
+  function escHtml(s) {
+    return String(s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  }
+
+  function renderMarkdown(raw) {
+    let text = escHtml(raw);
+    // Code blocks
+    const blocks = [];
+    text = text.replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g, (_, lang, code) => {
+      const idx = blocks.length;
+      blocks.push('<pre><code>' + code.trimEnd() + '</code></pre>');
+      return '@@CODEBLOCK_' + idx + '@@';
+    });
+    // Inline code
+    text = text.replace(/`([^`\n]+)`/g, '<code>$1</code>');
+    // Bold & italic
+    text = text.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    text = text.replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>');
+    // Headings & lists & paragraphs
+    const lines = text.split('\n');
+    const out = [];
+    let inList = false;
+    for (const line of lines) {
+      if (/^###\s+/.test(line)) {
+        if (inList) { out.push('</ul>'); inList = false; }
+        out.push('<h3>' + line.replace(/^###\s+/, '') + '</h3>');
+      } else if (/^##\s+/.test(line)) {
+        if (inList) { out.push('</ul>'); inList = false; }
+        out.push('<h3>' + line.replace(/^##\s+/, '') + '</h3>');
+      } else if (/^[-*]\s+/.test(line)) {
+        if (!inList) { out.push('<ul>'); inList = true; }
+        out.push('<li>' + line.replace(/^[-*]\s+/, '') + '</li>');
+      } else if (/^&gt;\s+/.test(line)) {
+        if (inList) { out.push('</ul>'); inList = false; }
+        out.push('<blockquote>' + line.replace(/^&gt;\s+/, '') + '</blockquote>');
+      } else if (!line.trim()) {
+        if (inList) { out.push('</ul>'); inList = false; }
+      } else {
+        if (inList) { out.push('</ul>'); inList = false; }
+        out.push('<p>' + line + '</p>');
+      }
+    }
+    if (inList) out.push('</ul>');
+    let html = out.join('');
+    blocks.forEach((b, i) => { html = html.replace('@@CODEBLOCK_' + i + '@@', b); });
+    return html;
+  }
+
+  // ---------- Trạng thái AI & Home Cockpit ----------
+  function updateAiStatus() {
+    const cfg = store.getAiConfig();
+    const preset = P.PRESETS[cfg.provider] || P.PRESETS.custom;
+    const ready = !preset.needKey || !!cfg.apiKey;
+    const online = navigator.onLine;
+
+    const hr = new Date().getHours();
+    const greet = hr < 12 ? 'Chào buổi sáng' : hr < 18 ? 'Chào buổi chiều' : 'Chào buổi tối';
+    if ($('heroGreeting')) $('heroGreeting').textContent = greet + ', hôm nay làm gì trước?';
+
+    if ($('heroDot')) $('heroDot').className = 'dot' + (!online ? ' warn' : ready ? '' : ' off');
+    if ($('heroStatus')) {
+      $('heroStatus').textContent = !online
+        ? 'Offline · Lệnh ngắn sẵn sàng'
+        : ready ? preset.ten + ' · ' + (cfg.model || preset.defaultModel) : 'Offline · Chưa gắn khóa API';
+    }
+    if ($('mobSub')) $('mobSub').textContent = ready ? preset.ten : 'Chế độ offline';
+    if ($('activeAiInfo')) {
+      $('activeAiInfo').textContent = ready
+        ? preset.ten + ' · ' + (cfg.model || preset.defaultModel)
+        : 'Chế độ offline — vào Cài đặt AI để dán khóa BYOK';
+    }
+    renderProviderStrip();
+  }
+
+  function renderProviderStrip() {
+    const box = $('providerStrip');
+    if (!box) return;
+    const cfg = store.getAiConfig();
+    box.textContent = '';
+    for (const preset of Object.values(P.PRESETS)) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'ag-pill' + (cfg.provider === preset.id ? ' on' : '');
+      const av = document.createElement('span');
+      av.className = 'mini-av';
+      av.style.background = PROVIDER_COLORS[preset.id] || '#0d9488';
+      av.textContent = preset.ten.slice(0, 2).toUpperCase();
+      const label = document.createElement('span');
+      label.textContent = preset.ten.replace(' (AI trên máy tính)', '').replace(' (OpenAI-compatible)', '');
+      btn.append(av, label);
+      btn.onclick = () => {
+        store.saveAiConfig({
+          provider: preset.id,
+          model: preset.defaultModel || cfg.model,
+          baseUrl: preset.id === 'ollama' || preset.id === 'custom' ? preset.baseUrl : '',
+        });
+        initSettings();
+        updateAiStatus();
+        toast('Đã chuyển sang ' + preset.ten);
+      };
+      box.appendChild(btn);
+    }
+  }
+
+  function renderHome() {
+    updateAiStatus();
+    const chats = store.listChats();
+    const notes = store.listNotes();
+    const tasks = store.listTasks();
+    const seeds = store.listBrainSeeds();
+
+    if ($('bentoChats')) $('bentoChats').textContent = chats.length + ' cuộc';
+    if ($('bentoNotes')) $('bentoNotes').textContent = notes.length + ' ghi chú';
+    if ($('bentoSeeds')) $('bentoSeeds').textContent = N.hienThi(seeds.length);
+    if ($('bentoSkills')) $('bentoSkills').textContent = allSkills.filter((s) => s.bat).length + ' kỹ năng';
+
+    if ($('navChatCnt')) $('navChatCnt').textContent = chats.length;
+    if ($('navNoteCnt')) $('navNoteCnt').textContent = notes.length;
+    if ($('navBrainCnt')) $('navBrainCnt').textContent = seeds.length;
+
+    // Home tasks
+    const openTasks = tasks.filter((t) => !t.done);
+    if ($('homeTaskCnt')) $('homeTaskCnt').textContent = openTasks.length + ' chưa xong';
+    const ht = $('homeTaskList');
+    if (ht) {
+      ht.textContent = '';
+      if (!tasks.length) {
+        ht.innerHTML = '<div class="muted small">Chưa có việc nào. Thêm nhanh ở bên dưới.</div>';
+      } else {
+        for (const t of tasks.slice(0, 5)) {
+          const row = document.createElement('div');
+          row.className = 'cp-item' + (t.done ? ' done' : '');
+          const cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.checked = !!t.done;
+          cb.onchange = () => { store.toggleTask(t.id); renderTasks(); renderHome(); };
+          const span = document.createElement('span');
+          span.className = 'txt';
+          span.textContent = t.title + (t.han ? ' · ' + t.han : '');
+          row.append(cb, span);
+          ht.appendChild(row);
+        }
+      }
+    }
+
+    // Home notes
+    const hn = $('homeNoteList');
+    if (hn) {
+      hn.textContent = '';
+      if (!notes.length) {
+        hn.innerHTML = '<div class="muted small">Chưa có ghi chú nào.</div>';
+      } else {
+        for (const n of notes.slice(0, 4)) {
+          const row = document.createElement('div');
+          row.className = 'cp-item';
+          const span = document.createElement('span');
+          span.className = 'txt';
+          span.textContent = (n.title ? n.title + ': ' : '') + n.text.slice(0, 90);
+          row.appendChild(span);
+          hn.appendChild(row);
+        }
+      }
+    }
+  }
+
+  $('heroAskForm').onsubmit = (e) => {
+    e.preventDefault();
+    const q = $('heroAskInput').value.trim();
+    if (!q) return;
+    $('heroAskInput').value = '';
+    go('chat');
+    sendQuestion(q);
+  };
+
+  $('homeTaskForm').onsubmit = (e) => {
+    e.preventDefault();
+    const v = $('homeTaskIn').value.trim();
+    if (!v) return;
+    $('homeTaskIn').value = '';
+    store.addTask(v, '');
+    renderTasks();
+    renderHome();
+    toast('Đã thêm việc mới');
+  };
+
+  $('homeNoteForm').onsubmit = (e) => {
+    e.preventDefault();
+    const v = $('homeNoteIn').value.trim();
+    if (!v) return;
+    $('homeNoteIn').value = '';
+    store.addNote(v, 'ghi-chu', 'Ghi chú nhanh');
+    renderNotes();
+    renderHome();
+    toast('Đã lưu ghi chú');
+  };
+
+  window.addEventListener('online', updateAiStatus);
+  window.addEventListener('offline', updateAiStatus);
 
   // ---------- Kỹ năng & Bộ não ----------
   async function loadCoreSkills() {
@@ -89,7 +326,7 @@
         const r = N.docKyNang(txt);
         if (r.kyNang) out.push({ kyNang: r.kyNang, loi: true, pack: 'loi' });
       }
-    } catch { /* offline chưa cache đủ */ }
+    } catch { /* offline */ }
     coreSkills = out;
     refreshSkills();
   }
@@ -106,13 +343,11 @@
     allSkills = merged;
     renderSkills();
     renderBrainStats();
+    renderHome();
   }
 
   function allowedTools() {
-    return new Set([
-      ...N.CONG_CU_LOI,
-      ...allSkills.filter((s) => s.bat).flatMap((s) => s.kyNang.congCu),
-    ]);
+    return new Set([...N.CONG_CU_LOI, ...allSkills.filter((s) => s.bat).flatMap((s) => s.kyNang.congCu)]);
   }
 
   function renderSkills() {
@@ -124,10 +359,8 @@
       const cb = document.createElement('input');
       cb.type = 'checkbox';
       cb.checked = s.bat;
-      cb.onchange = () => {
-        store.setSkillEnabled(s.kyNang.id, cb.checked);
-        s.bat = cb.checked;
-      };
+      cb.style.accentColor = 'var(--accent)';
+      cb.onchange = () => { store.setSkillEnabled(s.kyNang.id, cb.checked); s.bat = cb.checked; renderHome(); };
       const meta = document.createElement('div');
       meta.style.flex = '1';
       const strong = document.createElement('strong');
@@ -144,15 +377,11 @@
   function renderBrainStats() {
     const seeds = store.listBrainSeeds();
     $('brainStat').textContent = N.hienThi(seeds.length);
-
     const packsBox = $('packsList');
     packsBox.textContent = '';
     const packs = store.listPacks();
     if (!packs.length) {
-      const p = document.createElement('div');
-      p.className = 'muted small';
-      p.textContent = 'Chưa nạp gói .paos nào. Bạn có thể cài ngay từ Chợ kỹ năng ở trên.';
-      packsBox.appendChild(p);
+      packsBox.innerHTML = '<div class="muted small">Chưa nạp gói .paos nào. Bấm cài 1 chạm từ Chợ kỹ năng ở trên.</div>';
       return;
     }
     for (const pk of packs) {
@@ -168,11 +397,7 @@
       const rm = document.createElement('button');
       rm.className = 'btn danger sm';
       rm.textContent = 'Gỡ';
-      rm.onclick = () => {
-        store.removePack(pk.id);
-        refreshSkills();
-        loadMarket();
-      };
+      rm.onclick = () => { store.removePack(pk.id); refreshSkills(); loadMarket(); toast('Đã gỡ gói ' + pk.ten); };
       div.append(left, rm);
       packsBox.appendChild(div);
     }
@@ -206,21 +431,20 @@
         btn.textContent = installed.has(item.id) ? 'Cài lại' : 'Cài 1 chạm';
         btn.onclick = async () => {
           btn.disabled = true;
-          btn.textContent = 'Đang kiểm tra…';
+          btn.textContent = 'Đang kiểm SHA-256…';
           try {
             const resp = await fetch(base + item.tep);
             if (!resp.ok) throw new Error('Không tải được gói');
             const buf = new Uint8Array(await resp.arrayBuffer());
             if (item.sha256) {
               const sha = await sha256HexBytes(buf);
-              if (sha.toLowerCase() !== item.sha256.toLowerCase()) {
-                throw new Error('Sai mã băm SHA-256, từ chối nạp gói.');
-              }
+              if (sha.toLowerCase() !== item.sha256.toLowerCase()) throw new Error('Sai mã băm SHA-256');
             }
             const parsed = await N.docPaos(buf);
             if (!parsed.goi) throw new Error(parsed.loi);
             const st = store.installPaosPack(parsed.goi, coreSkills.map((s) => s.kyNang.id));
             $('paosMsg').textContent = 'Đã cài "' + item.ten + '": ' + st.soHat + ' hạt, ' + st.soKyNang + ' kỹ năng.';
+            toast('Đã cài gói ' + item.ten);
             refreshSkills();
             loadMarket();
           } catch (err) {
@@ -236,12 +460,12 @@
         desc.textContent = item.moTa || '';
         const meta = document.createElement('div');
         meta.className = 'muted small';
-        meta.textContent = 'Tác giả: ' + (item.tacGia || 'Cộng đồng') + ' · ' + (item.soKyNang || 0) + ' kỹ năng · ' + (item.giayPhep || 'Mở');
+        meta.textContent = (item.tacGia || 'Cộng đồng') + ' · ' + (item.soKyNang || 0) + ' kỹ năng · ' + (item.giayPhep || 'Mở');
         card.append(head, desc, meta);
         box.appendChild(card);
       }
     } catch (err) {
-      box.textContent = 'Chưa tải được Chợ kỹ năng (' + err.message + '). Bạn vẫn có thể nạp tệp .paos trực tiếp từ máy.';
+      box.textContent = 'Chưa tải được Chợ kỹ năng (' + err.message + ').';
     }
   }
 
@@ -257,56 +481,54 @@
       if (!r.goi) { $('paosMsg').textContent = 'Không nạp được: ' + r.loi; return; }
       const st = store.installPaosPack(r.goi, coreSkills.map((s) => s.kyNang.id));
       $('paosMsg').textContent = 'Đã nạp "' + r.goi.manifest.ten + '": ' + st.soHat + ' hạt, ' + st.soKyNang + ' kỹ năng.';
+      toast('Đã nạp gói .paos');
       refreshSkills();
       return;
     }
     const text = new TextDecoder().decode(buf);
     const r = N.docKyNang(text);
     if (!r.kyNang) { $('paosMsg').textContent = 'Không nạp được: ' + r.loi; return; }
-    if (coreSkills.some((s) => s.kyNang.id === r.kyNang.id)) {
-      $('paosMsg').textContent = 'Trùng id với kỹ năng lõi.';
-      return;
-    }
+    if (coreSkills.some((s) => s.kyNang.id === r.kyNang.id)) { $('paosMsg').textContent = 'Trùng id với kỹ năng lõi.'; return; }
     store.addUserSkillRaw(r.kyNang.id, text);
     $('paosMsg').textContent = 'Đã nạp kỹ năng: ' + r.kyNang.ten;
+    toast('Đã nạp kỹ năng');
     refreshSkills();
   };
 
   $('addSeedBtn').onclick = () => {
     const src = $('seedSource').value.trim() || 'ghi-chep-ca-nhan';
     const txt = $('seedText').value.trim();
-    if (txt.length < 40) {
-      $('paosMsg').textContent = 'Đoạn văn bản cần tối thiểu 40 ký tự để tạo Hạt tri thức.';
-      return;
-    }
+    if (txt.length < 40) { $('paosMsg').textContent = 'Đoạn văn bản cần tối thiểu 40 ký tự.'; return; }
     const r = store.addTextToBrain(src, 'ca-nhan', txt);
     $('seedText').value = '';
-    $('paosMsg').textContent = 'Đã tách thêm ' + r.added + ' hạt tri thức vào Bộ não.';
+    $('paosMsg').textContent = 'Đã tách thêm ' + r.added + ' hạt tri thức.';
+    toast('Đã thêm ' + r.added + ' hạt');
     renderBrainStats();
+    renderHome();
   };
 
-  // ---------- Thi hành công cụ PAOS ----------
+  // ---------- Thi hành công cụ ----------
   function executeTool(goi) {
     const g = N.lamSachCongCu(goi);
     const p = g.thamSo;
     switch (g.ten) {
       case 'ghi_chu':
         store.addNote(p.noi_dung, 'ghi-chu', 'Ghi chú nhanh');
-        renderNotes();
+        renderNotes(); renderHome();
         return 'Đã ghi chú: ' + p.noi_dung.slice(0, 90);
       case 'them_viec':
         store.addTask(p.tieu_de, p.han || '');
-        renderTasks();
+        renderTasks(); renderHome();
         return 'Đã thêm việc: ' + p.tieu_de.slice(0, 90) + (p.han ? ' (hạn ' + p.han + ')' : '');
       case 'tinh':
-        try { return p.bieu_thuc + ' = ' + N.dinhDangSo(N.tinh(p.bieu_thuc)); }
+        try { return p.bieu_thuc + ' = **' + N.dinhDangSo(N.tinh(p.bieu_thuc)) + '**'; }
         catch (e) { return 'Chưa tính được: ' + e.message; }
       case 'gio_ngay':
         return new Date().toLocaleString('vi-VN', { dateStyle: 'full', timeStyle: 'short' });
       case 'tim_tri_thuc': {
         const hits = store.searchBrain(p.cau_hoi, 4);
         if (!hits.length) return 'Chưa thấy nội dung liên quan trong Bộ não cục bộ.';
-        return hits.map((h) => '[' + h.nguon + '] ' + h.text).join('\n\n');
+        return hits.map((h) => '**[' + h.nguon + ']** ' + h.text).join('\n\n');
       }
       case 'mo_man_hinh':
       case 'mo_ung_dung':
@@ -320,31 +542,22 @@
     const cp = allowedTools();
     const active = allSkills.filter((s) => s.bat).map((s) => s.kyNang);
     const lq = userQuery.toLowerCase();
-    const guides = active
-      .filter((k) => k.huongDan)
-      .map((k) => '[' + k.ten + '] ' + k.huongDan)
-      .join('\n')
-      .slice(0, 1200);
+    const guides = active.filter((k) => k.huongDan).map((k) => '[' + k.ten + '] ' + k.huongDan).join('\n').slice(0, 1200);
     const examples = active
       .filter((k) => k.kichHoat.some((x) => x && lq.includes(x.toLowerCase())))
-      .flatMap((k) => k.vidu)
-      .slice(0, 3)
+      .flatMap((k) => k.vidu).slice(0, 3)
       .map((v) => 'Hỏi: ' + v.hoi + '\nĐáp: ' + (v.tra != null ? v.tra : '@@CC ' + JSON.stringify({ cong_cu: v.goi.cong_cu, tham_so: v.goi.tham_so })))
       .join('\n');
-
     const seeds = store.searchBrain(userQuery, 3);
-    const rag = seeds.length
-      ? '\n\nTri thức liên quan từ Bộ não cục bộ:\n' + seeds.map((h) => '- [' + h.nguon + '] ' + h.text).join('\n')
-      : '';
+    const rag = seeds.length ? '\n\nTri thức liên quan từ Bộ não cục bộ:\n' + seeds.map((h) => '- [' + h.nguon + '] ' + h.text).join('\n') : '';
 
     return (
-      'Bạn là PAOS, trợ lý AI cá nhân. Trả lời tiếng Việt rõ ràng, ngắn gọn, trung thực. ' +
+      'Bạn là PAOS, trợ lý AI cá nhân. Trả lời tiếng Việt rõ ràng, có cấu trúc Markdown gọn đẹp, trung thực. ' +
       'Không chẩn đoán bệnh, không kê đơn; nội dung y khoa chỉ để tham khảo học tập.\n' +
       'Khi cần gọi công cụ cục bộ, viết ĐÚNG MỘT dòng rồi dừng: @@CC {"cong_cu":"<tên>","tham_so":{...}}. ' +
       'Công cụ cho phép: ' + [...cp].filter((x) => x !== 'mo_man_hinh' && x !== 'mo_ung_dung').join(', ') + '.' +
       (guides ? '\n\nKỹ năng đang bật:\n' + guides : '') +
-      (examples ? '\n\nVí dụ:\n' + examples : '') +
-      rag
+      (examples ? '\n\nVí dụ:\n' + examples : '') + rag
     );
   }
 
@@ -352,29 +565,26 @@
   function ensureActiveChat() {
     const list = store.listChats();
     if (!activeChatId || !list.some((c) => c.id === activeChatId)) {
-      if (list.length) activeChatId = list[0].id;
-      else activeChatId = store.createChat('Hội thoại mới').id;
+      activeChatId = list.length ? list[0].id : store.createChat('Hội thoại mới').id;
     }
     return store.getChat(activeChatId);
   }
 
-  function renderChatList() {
-    const q = $('chatSearch').value.trim();
+  function renderRecentChats() {
+    const q = ($('chatSearch') && $('chatSearch').value || '').trim();
     const list = store.searchChats(q);
-    const box = $('chatList');
+    const box = $('recentChats');
+    if (!box) return;
     box.textContent = '';
     for (const c of list) {
-      const row = document.createElement('div');
-      row.className = 'chat-item' + (c.id === activeChatId ? ' active' : '');
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = c.id === activeChatId ? 'on' : '';
       const span = document.createElement('span');
       span.textContent = c.title;
-      row.onclick = () => {
-        activeChatId = c.id;
-        renderChatList();
-        renderActiveChat();
-      };
-      row.appendChild(span);
-      box.appendChild(row);
+      btn.appendChild(span);
+      btn.onclick = () => { activeChatId = c.id; renderRecentChats(); go('chat'); };
+      box.appendChild(btn);
     }
   }
 
@@ -384,19 +594,44 @@
     const log = $('chatLog');
     log.textContent = '';
     if (!chat.messages.length) {
-      const empty = document.createElement('div');
-      empty.className = 'msg assistant';
-      empty.textContent = 'Xin chào! Bạn có thể dùng ngay lệnh offline (“tính 15% của 2 400 000”, “ghi chú …”, “thêm việc … ngày mai”, “mấy giờ rồi”) hoặc vào mục Cài đặt AI để dán khóa API (DeepSeek, Gemini, OpenAI, Claude, Ollama) để hỏi đáp tự do.';
-      log.appendChild(empty);
+      const card = document.createElement('div');
+      card.className = 'card msg-a';
+      card.innerHTML = '<div class="who"><b><span class="dot"></span> PAOS</b><span>Offline &amp; BYOK</span></div>' +
+        '<div class="md"><p>Xin chào! Bạn có thể dùng ngay lệnh ngắn offline (<code>tính 15% của 2 400 000</code>, <code>ghi chú …</code>, <code>thêm việc … ngày mai</code>, <code>mấy giờ rồi</code>) hoặc vào <strong>Cài đặt AI</strong> để dán khóa API (DeepSeek, Gemini, OpenAI, Claude, Ollama) để hỏi đáp tự do.</p></div>';
+      log.appendChild(card);
       return;
     }
     for (const m of chat.messages) {
-      const div = document.createElement('div');
-      div.className = 'msg ' + (m.role === 'user' ? 'user' : 'assistant');
-      div.textContent = m.content;
-      log.appendChild(div);
+      if (m.role === 'user') {
+        const row = document.createElement('div');
+        row.className = 'msg-u';
+        const b = document.createElement('div');
+        b.className = 'b';
+        b.textContent = m.content;
+        row.appendChild(b);
+        log.appendChild(row);
+      } else {
+        const card = document.createElement('div');
+        card.className = 'card msg-a';
+        const who = document.createElement('div');
+        who.className = 'who';
+        const left = document.createElement('b');
+        left.innerHTML = '<span class="dot"></span> PAOS';
+        const cp = document.createElement('button');
+        cp.className = 'btn ghost sm';
+        cp.textContent = 'Chép';
+        cp.onclick = () => { navigator.clipboard.writeText(m.content).then(() => toast('Đã sao chép')); };
+        who.append(left, cp);
+
+        const body = document.createElement('div');
+        body.className = 'md';
+        body.innerHTML = renderMarkdown(m.content);
+        card.append(who, body);
+        log.appendChild(card);
+      }
     }
-    log.scrollTop = log.scrollHeight;
+    const sc = $('chatScroll');
+    if (sc) sc.scrollTop = sc.scrollHeight;
   }
 
   async function sendQuestion(rawText) {
@@ -415,43 +650,41 @@
     }
 
     store.appendMessage(chat.id, 'user', displayText);
-    renderChatList();
+    renderRecentChats();
     renderActiveChat();
 
-    // 1. Kiểm tra lệnh cứng offline trước (chạy tức thì, không tốn token)
     const cp = allowedTools();
     if (!displayText.includes('📎 [')) {
       const rule = N.phanTich(q);
       if (rule && !N.kiemTraCongCu(rule, cp)) {
         store.appendMessage(chat.id, 'assistant', '✓ ' + executeTool(rule));
         renderActiveChat();
+        renderHome();
         return;
       }
     }
 
-    // 2. Gọi AI BYOK nếu đã cấu hình
     const cfg = store.getAiConfig();
     const preset = P.PRESETS[cfg.provider] || P.PRESETS.custom;
     if (preset.needKey && !cfg.apiKey) {
       store.appendMessage(
         chat.id,
         'assistant',
-        'Chưa có khóa API nên PAOS đang chạy chế độ offline (lệnh ngắn: ghi chú, thêm việc, tính toán, xem giờ). Hãy vào tab "Cài đặt AI" để dán khóa DeepSeek / Gemini / OpenAI / Claude hoặc chọn Ollama chạy trên máy.'
+        'Chưa có khóa API nên PAOS đang chạy chế độ offline (lệnh ngắn: ghi chú, thêm việc, tính toán, xem giờ). Hãy vào **Cài đặt AI** để dán khóa DeepSeek / Gemini / OpenAI / Claude hoặc chọn Ollama.'
       );
       renderActiveChat();
       return;
     }
 
-    const log = $('chatLog');
     const wait = document.createElement('div');
-    wait.className = 'msg assistant';
-    wait.textContent = '⏳ Đang trả lời…';
-    log.appendChild(wait);
-    log.scrollTop = log.scrollHeight;
+    wait.className = 'card msg-a';
+    wait.innerHTML = '<div class="who"><b><span class="dot"></span> ' + escHtml(preset.ten) + '</b><span>Đang suy nghĩ…</span></div>';
+    $('chatLog').appendChild(wait);
+    $('chatScroll').scrollTop = $('chatScroll').scrollHeight;
 
     try {
-      const freshChat = store.getChat(chat.id);
-      const history = freshChat.messages.slice(-12, -1).map((m) => ({ role: m.role, content: m.content }));
+      const fresh = store.getChat(chat.id);
+      const history = fresh.messages.slice(-12, -1).map((m) => ({ role: m.role, content: m.content }));
       history.push({ role: 'user', content: promptText });
 
       const reply = await P.ask({
@@ -468,42 +701,53 @@
       if (toolCall.loai === 'co') {
         const g = N.lamSachCongCu(toolCall.goi);
         const err = N.kiemTraCongCu(g, cp);
-        const before = toolCall.truoc ? toolCall.truoc.replace(/^[ \t]*@@.*$/gm, '').trim() + '\n' : '';
+        const before = toolCall.truoc ? toolCall.truoc.replace(/^[ \t]*@@.*$/gm, '').trim() + '\n\n' : '';
         finalReply = before + '✓ ' + (err ? 'Chưa thực hiện được: ' + err : executeTool(g));
       } else if (toolCall.loai === 'loi') {
         finalReply = reply.replace(/^[ \t]*@@.*$/gm, '').trim() || 'Mình chưa hiểu rõ thao tác cần làm, bạn nói lại giúp nhé.';
       }
-
       store.appendMessage(chat.id, 'assistant', finalReply);
     } catch (err) {
       store.appendMessage(chat.id, 'assistant', 'Không gọi được AI (' + preset.ten + '): ' + err.message);
     }
     renderActiveChat();
-    renderChatList();
+    renderRecentChats();
+    renderHome();
   }
 
-  $('newChatBtn').onclick = () => {
+  function startNewChat() {
     const c = store.createChat('Hội thoại mới');
     activeChatId = c.id;
-    renderChatList();
-    renderActiveChat();
-  };
+    renderRecentChats();
+    go('chat');
+  }
+  $('sideNewChat').onclick = startNewChat;
+  $('newChatTopBtn').onclick = startNewChat;
 
   $('clearChatBtn').onclick = () => {
     if (!activeChatId) return;
     store.deleteChat(activeChatId);
     activeChatId = null;
-    renderChatList();
+    renderRecentChats();
     renderActiveChat();
+    renderHome();
+    toast('Đã xoá hội thoại');
   };
 
-  $('chatSearch').oninput = renderChatList;
+  if ($('chatSearch')) $('chatSearch').oninput = renderRecentChats;
 
   $('chatForm').onsubmit = (e) => {
     e.preventDefault();
-    const val = $('chatInput').value;
+    const v = $('chatInput').value;
     $('chatInput').value = '';
-    sendQuestion(val);
+    $('chatInput').style.height = 'auto';
+    sendQuestion(v);
+  };
+
+  $('chatInput').oninput = () => {
+    const el = $('chatInput');
+    el.style.height = 'auto';
+    el.style.height = Math.min(el.scrollHeight, 150) + 'px';
   };
 
   $('chatInput').onkeydown = (e) => {
@@ -513,8 +757,8 @@
     }
   };
 
-  $('quickChips').querySelectorAll('.chip').forEach((chip) => {
-    chip.onclick = () => sendQuestion(chip.dataset.q);
+  $('quickChips').querySelectorAll('.chip').forEach((c) => {
+    c.onclick = () => sendQuestion(c.dataset.q);
   });
 
   $('attachBtn').onclick = () => $('attachInput').click();
@@ -533,27 +777,23 @@
     const box = $('notesList');
     box.textContent = '';
     const notes = store.listNotes();
-    if (!notes.length) {
-      box.innerHTML = '<div class="muted small">Chưa có ghi chú nào.</div>';
-      return;
-    }
+    if (!notes.length) { box.innerHTML = '<div class="muted small">Chưa có ghi chú nào.</div>'; return; }
     for (const n of notes) {
       const card = document.createElement('div');
       card.className = 'item-card stack';
       const head = document.createElement('div');
       head.className = 'between';
       const title = document.createElement('strong');
-      title.textContent = (n.loai === 'hoc-tap' ? '📘 ' : '📝 ') + (n.title || 'Ghi chú');
+      title.textContent = (n.loai === 'hoc-tap' ? '[Buổi học] ' : '') + (n.title || 'Ghi chú');
       const del = document.createElement('button');
       del.className = 'btn danger sm';
       del.textContent = 'Xoá';
-      del.onclick = () => { store.deleteNote(n.id); renderNotes(); };
+      del.onclick = () => { store.deleteNote(n.id); renderNotes(); renderHome(); };
       head.append(title, del);
 
       const body = document.createElement('div');
       body.style.whiteSpace = 'pre-wrap';
       body.textContent = n.text;
-
       const time = document.createElement('div');
       time.className = 'muted small';
       time.textContent = new Date(n.luc || Date.now()).toLocaleString('vi-VN');
@@ -568,14 +808,15 @@
     store.addNote(body, $('noteType').value, $('noteTitle').value.trim() || 'Ghi chú');
     $('noteTitle').value = '';
     $('noteBody').value = '';
-    renderNotes();
+    renderNotes(); renderHome();
+    toast('Đã lưu ghi chú');
   };
 
   $('summarizeNoteBtn').onclick = () => {
     const title = $('noteTitle').value.trim();
     const body = $('noteBody').value.trim();
     if (!body) return;
-    document.querySelector('[data-tab="chat"]').click();
+    go('chat');
     sendQuestion('Hãy tóm tắt nội dung sau thành 3 ý chính rõ ràng và 2 câu hỏi ôn tập' + (title ? ' (Chủ đề: ' + title + ')' : '') + ':\n\n' + body);
   };
 
@@ -588,30 +829,22 @@
     const box = $('tasksList');
     box.textContent = '';
     const tasks = store.listTasks();
-    if (!tasks.length) {
-      box.innerHTML = '<div class="muted small">Chưa có việc cần làm.</div>';
-      return;
-    }
+    if (!tasks.length) { box.innerHTML = '<div class="muted small">Chưa có việc cần làm.</div>'; return; }
     for (const t of tasks) {
       const card = document.createElement('div');
-      card.className = 'item-card between';
-      const label = document.createElement('label');
-      label.className = 'row';
-      label.style.flex = '1';
+      card.className = 'cp-item' + (t.done ? ' done' : '');
       const cb = document.createElement('input');
       cb.type = 'checkbox';
       cb.checked = !!t.done;
-      cb.onchange = () => { store.toggleTask(t.id); renderTasks(); };
+      cb.onchange = () => { store.toggleTask(t.id); renderTasks(); renderHome(); };
       const txt = document.createElement('span');
-      txt.className = t.done ? 'task-done' : '';
+      txt.className = 'txt';
       txt.textContent = t.title + (t.han ? ' — hạn ' + t.han : '');
-      label.append(cb, txt);
-
       const del = document.createElement('button');
       del.className = 'btn danger sm';
       del.textContent = 'Xoá';
-      del.onclick = () => { store.deleteTask(t.id); renderTasks(); };
-      card.append(label, del);
+      del.onclick = () => { store.deleteTask(t.id); renderTasks(); renderHome(); };
+      card.append(cb, txt, del);
       box.appendChild(card);
     }
   }
@@ -622,7 +855,8 @@
     store.addTask(title, $('taskDue').value);
     $('taskTitle').value = '';
     $('taskDue').value = '';
-    renderTasks();
+    renderTasks(); renderHome();
+    toast('Đã thêm việc');
   };
 
   // ---------- Cài đặt AI & Sao lưu ----------
@@ -680,20 +914,22 @@
       apiKey: $('aiKey').value.trim(),
     });
     $('aiMsg').textContent = 'Đã lưu cấu hình AI trên trình duyệt này.';
-    updateStatusBadge();
+    toast('Đã lưu cấu hình AI');
+    updateAiStatus();
   };
 
   $('clearKeyBtn').onclick = () => {
     store.clearApiKey();
     $('aiKey').value = '';
     $('aiMsg').textContent = 'Đã xoá khóa API khỏi trình duyệt.';
-    updateStatusBadge();
+    toast('Đã xoá khóa API');
+    updateAiStatus();
   };
 
   $('testAiBtn').onclick = async () => {
     $('saveAiBtn').click();
     const cfg = store.getAiConfig();
-    $('aiMsg').textContent = '⏳ Đang kiểm tra kết nối…';
+    $('aiMsg').textContent = 'Đang kiểm tra kết nối…';
     try {
       const reply = await P.ask({
         provider: cfg.provider,
@@ -704,6 +940,7 @@
         messages: [{ role: 'user', content: 'Trả lời đúng 2 chữ: Kết nối OK' }],
       });
       $('aiMsg').textContent = '✓ Thành công: ' + reply.slice(0, 120);
+      toast('Kết nối AI thành công');
     } catch (err) {
       $('aiMsg').textContent = '✕ Lỗi kết nối: ' + err.message;
     }
@@ -723,6 +960,7 @@
     const data = store.exportBackup();
     downloadText('paos-web-backup-' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify(data, null, 2));
     $('backupMsg').textContent = 'Đã xuất tệp sao lưu (không kèm khóa API).';
+    toast('Đã xuất sao lưu');
   };
 
   $('importBackupBtn').onclick = () => $('importBackupFile').click();
@@ -734,14 +972,15 @@
       const data = JSON.parse(await f.text());
       store.importBackup(data);
       $('backupMsg').textContent = 'Đã khôi phục dữ liệu thành công.';
+      toast('Đã khôi phục dữ liệu');
       activeChatId = null;
       refreshSkills();
-      renderChatList();
+      renderRecentChats();
       renderActiveChat();
       renderNotes();
       renderTasks();
       initSettings();
-      updateStatusBadge();
+      renderHome();
     } catch (err) {
       $('backupMsg').textContent = 'Không khôi phục được: ' + err.message;
     }
@@ -749,11 +988,10 @@
 
   // ---------- Khởi chạy ----------
   initSettings();
-  updateStatusBadge();
-  renderChatList();
-  renderActiveChat();
+  renderRecentChats();
   renderNotes();
   renderTasks();
+  renderHome();
   loadCoreSkills();
   loadMarket();
 })();

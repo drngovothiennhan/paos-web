@@ -1,12 +1,12 @@
 {
-  "name": "PAOS Web Lite — Trợ lý AI Cá nhân",
-  "short_name": "PAOS Lite",
+  "name": "PAOS — Trợ lý AI Cá nhân (Web Lite)",
+  "short_name": "PAOS",
   "description": "Trợ lý AI cá nhân dùng khóa API của chính bạn (BYOK), chạy offline lệnh ngắn, hỗ trợ gói tri thức & kỹ năng .paos.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0f172a",
-  "theme_color": "#2563eb",
+  "background_color": "#e9f4f2",
+  "theme_color": "#0d9488",
   "lang": "vi",
   "icons": [
     {

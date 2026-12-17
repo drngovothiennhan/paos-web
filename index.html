@@ -2,222 +2,406 @@
 <html lang="vi">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#2563eb">
-  <title>PAOS Web Lite — Trợ lý AI Cá nhân (BYOK &amp; .paos)</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+  <meta name="theme-color" id="metaThemeColor" content="#e9f4f2">
+  <title>PAOS — Trợ lý AI Cá nhân (Web Lite)</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <img src="icon.svg" alt="PAOS">
-      <span>PAOS Web Lite</span>
-      <span id="statusBadge" class="badge">Offline sẵn sàng</span>
-    </div>
-    <nav class="tabs" role="tablist">
-      <button class="tab-btn active" data-tab="chat" role="tab">Trợ lý</button>
-      <button class="tab-btn" data-tab="notes" role="tab">Ghi chú &amp; Việc</button>
-      <button class="tab-btn" data-tab="brain" role="tab">Bộ não &amp; Chợ .paos</button>
-      <button class="tab-btn" data-tab="settings" role="tab">Cài đặt AI</button>
-    </nav>
-    <div class="row">
-      <button id="installBtn" class="btn sec sm" style="display:none">Cài PWA</button>
-    </div>
-  </header>
+  <div class="app">
+    <!-- SIDEBAR (Desktop >= 900px) -->
+    <aside class="side">
+      <div class="brand">
+        <img src="icon.svg" alt="PAOS">
+        <div>
+          <b>PAOS</b>
+          <span class="sub">Web Lite · BYOK &amp; .paos</span>
+        </div>
+      </div>
 
-  <main class="app-main">
-    <!-- TAB 1: TRỢ LÝ -->
-    <section id="tab-chat" class="panel active">
-      <div class="chat-layout">
-        <aside class="card chat-sidebar">
-          <div class="between">
-            <strong>Hội thoại</strong>
-            <button id="newChatBtn" class="btn sm">+ Mới</button>
-          </div>
-          <input id="chatSearch" type="text" placeholder="Tìm hội thoại cũ…">
-          <div id="chatList" class="chat-list"></div>
-        </aside>
+      <button id="sideNewChat" class="newbtn" type="button">
+        <svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        Hội thoại mới
+      </button>
 
-        <div class="card chat-main">
-          <div class="chat-head">
-            <div>
-              <strong id="activeChatTitle">Hội thoại mới</strong>
-              <div id="activeAiInfo" class="muted small">Chưa gắn khóa API (dùng lệnh offline)</div>
+      <nav class="snav" aria-label="Điều hướng chính">
+        <button data-nav="home" class="on" type="button">
+          <svg class="i" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+          Trang chủ
+        </button>
+        <button data-nav="chat" type="button">
+          <svg class="i" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-8 8H7l-4 3v-7a8 8 0 1 1 18-4z"/></svg>
+          Trợ lý AI
+          <span id="navChatCnt" class="pill-cnt">0</span>
+        </button>
+        <button data-nav="notes" type="button">
+          <svg class="i" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          Học tập &amp; Ghi chú
+          <span id="navNoteCnt" class="pill-cnt">0</span>
+        </button>
+        <button data-nav="brain" type="button">
+          <svg class="i" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0-6 6c0 2.5 1.5 4.6 3.6 5.5L10 19h4l.4-4.5A6 6 0 0 0 12 3zM9 22h6"/></svg>
+          Bộ não &amp; Chợ .paos
+          <span id="navBrainCnt" class="pill-cnt">0</span>
+        </button>
+        <button data-nav="settings" type="button">
+          <svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          Cài đặt AI
+        </button>
+      </nav>
+
+      <h4>Gần đây</h4>
+      <div class="side-search">
+        <input id="chatSearch" type="text" placeholder="Tìm hội thoại cũ…">
+      </div>
+      <div id="recentChats" class="recent"></div>
+
+      <div class="foot">
+        <div class="between">
+          <span class="small muted">Giao diện</span>
+          <button id="themeToggle" class="theme-pill" type="button">Tối / Sáng</button>
+        </div>
+        <div class="theme-bar" id="styleBar">
+          <button class="theme-pill on" data-style-pick="default" type="button">Ngọc</button>
+          <button class="theme-pill" data-style-pick="editorial" type="button">Giấy</button>
+          <button class="theme-pill" data-style-pick="obsidian" type="button">Obsidian</button>
+        </div>
+        <button id="installBtn" class="btn sec sm" style="display:none;width:100%" type="button">Cài ứng dụng PWA</button>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main">
+      <!-- VIEW 1: TRANG CHỦ (HOME COCKPIT) -->
+      <section id="view-home" class="view active">
+        <div class="topbar hide-desk">
+          <img src="icon.svg" alt="PAOS" style="width:28px;height:28px;border-radius:8px">
+          <h1>PAOS <span class="sub" id="mobSub">Web Lite · BYOK</span></h1>
+          <button id="mobThemeBtn" class="ib" type="button" title="Đổi sáng/tối">
+            <svg class="i" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+          </button>
+        </div>
+
+        <div class="wrap">
+          <!-- HERO PRO -->
+          <div class="hero-pro">
+            <div class="hero-top">
+              <button id="heroOrbBtn" class="orb-btn" type="button" title="Mở Trợ lý PAOS">
+                <svg class="i" style="width:26px;height:26px" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 1 3 3v1h2a3 3 0 0 1 3 3v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9a3 3 0 0 1 3-3h2V5a3 3 0 0 1 3-3z"/><circle cx="9.5" cy="12" r="1"/><circle cx="14.5" cy="12" r="1"/></svg>
+              </button>
+              <div style="flex:1;min-width:0">
+                <div class="hero-badge"><span class="dot" id="heroDot"></span><span id="heroStatus">Sẵn sàng</span></div>
+                <h1 id="heroGreeting">Xin chào, hôm nay làm gì trước?</h1>
+                <p id="heroSub">Chạy lệnh ngắn offline tức thì hoặc gắn khóa API riêng (BYOK) để hỏi đáp đa mô hình.</p>
+              </div>
             </div>
-            <button id="clearChatBtn" class="btn ghost sm" type="button">Xoá cuộc này</button>
+
+            <form id="heroAskForm" class="hero-ask">
+              <input id="heroAskInput" type="text" placeholder="Hỏi PAOS hoặc gõ lệnh nhanh: “tính 15% của 2 400 000”, “ghi chú…”">
+              <button class="btn sm" type="submit">Hỏi ngay</button>
+            </form>
+
+            <div class="ag-strip" id="providerStrip"></div>
           </div>
 
-          <div id="chatLog" class="chat-log" aria-live="polite"></div>
+          <!-- BENTO GRID (4 thẻ chức năng chính) -->
+          <div class="bento-grid">
+            <button class="bento-card" data-nav="chat" type="button">
+              <div class="bento-top">
+                <span class="bento-ic"><svg class="i" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-8 8H7l-4 3v-7a8 8 0 1 1 18-4z"/></svg></span>
+                <span class="tag" id="bentoChats">0 cuộc</span>
+              </div>
+              <b>Trợ lý đa model</b>
+              <span class="bento-sub">BYOK + đính kèm tệp + gọi công cụ cục bộ</span>
+            </button>
 
-          <div class="chips" id="quickChips">
-            <button class="chip" type="button" data-q="tính 15% của 2 400 000">Tính 15% của 2 400 000</button>
-            <button class="chip" type="button" data-q="mấy giờ rồi">Mấy giờ rồi?</button>
-            <button class="chip" type="button" data-q="ghi chú: ôn tập bài giảng hôm nay">Ghi chú nhanh</button>
-            <button class="chip" type="button" data-q="thêm việc nộp báo cáo ngày mai">Thêm việc ngày mai</button>
+            <button class="bento-card" data-nav="notes" type="button">
+              <div class="bento-top">
+                <span class="bento-ic"><svg class="i" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
+                <span class="tag" id="bentoNotes">0 ghi chú</span>
+              </div>
+              <b>Học tập &amp; Ghi chú</b>
+              <span class="bento-sub">Ghi chép buổi học, nhờ AI tóm tắt 3 ý chính</span>
+            </button>
+
+            <button class="bento-card" data-nav="brain" type="button">
+              <div class="bento-top">
+                <span class="bento-ic"><svg class="i" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0-6 6c0 2.5 1.5 4.6 3.6 5.5L10 19h4l.4-4.5A6 6 0 0 0 12 3zM9 22h6"/></svg></span>
+                <span class="tag" id="bentoSeeds">0 hạt</span>
+              </div>
+              <b>Bộ não .paos</b>
+              <span class="bento-sub">Tri thức chuẩn paos/1 dùng chung Android</span>
+            </button>
+
+            <button class="bento-card" data-nav="brain" type="button">
+              <div class="bento-top">
+                <span class="bento-ic"><svg class="i" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></span>
+                <span class="tag" id="bentoSkills">5 kỹ năng</span>
+              </div>
+              <b>Chợ kỹ năng</b>
+              <span class="bento-sub">Cài gói cộng đồng 1 chạm kèm kiểm SHA-256</span>
+            </button>
           </div>
 
-          <form id="chatForm" class="composer">
-            <div id="attachPreview" class="muted small" style="display:none"></div>
-            <div class="composer-row">
-              <button id="attachBtn" class="btn ghost" type="button" title="Đính kèm tệp văn bản (.txt, .md, .csv, .json)">+ Tệp</button>
+          <!-- COCKPIT 2 CỘT -->
+          <div class="cockpit">
+            <div class="card cp-card">
+              <div class="cp-head">
+                <b><svg class="i" style="color:var(--accent)" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg> Việc cần làm</b>
+                <span class="small muted" id="homeTaskCnt">0 việc</span>
+              </div>
+              <div id="homeTaskList" class="cp-list"></div>
+              <form id="homeTaskForm" class="cp-in">
+                <input id="homeTaskIn" type="text" placeholder="Thêm nhanh việc mới…">
+                <button class="btn sm" type="submit">Thêm</button>
+              </form>
+            </div>
+
+            <div class="card cp-card">
+              <div class="cp-head">
+                <b><svg class="i" style="color:var(--accent)" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></svg> Ghi chú nhanh</b>
+                <button class="small" style="color:var(--accent);font-weight:600" data-nav="notes" type="button">Xem tất cả →</button>
+              </div>
+              <div id="homeNoteList" class="cp-list"></div>
+              <form id="homeNoteForm" class="cp-in">
+                <input id="homeNoteIn" type="text" placeholder="Ghi nhanh ý tưởng hoặc câu hỏi…">
+                <button class="btn sec sm" type="submit">Lưu</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: TRỢ LÝ AI -->
+      <section id="view-chat" class="view chat-view">
+        <div class="topbar">
+          <button class="ib hide-desk" data-nav="home" type="button" title="Về Trang chủ">
+            <svg class="i" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+          </button>
+          <div style="flex:1;min-width:0">
+            <h1 id="activeChatTitle">Hội thoại mới</h1>
+            <span id="activeAiInfo" class="sub">Chế độ offline</span>
+          </div>
+          <button id="newChatTopBtn" class="btn sec sm" type="button">+ Mới</button>
+          <button id="clearChatBtn" class="ib" type="button" title="Xoá hội thoại này">
+            <svg class="i" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2m-9 4v8m4-8v8m4-8v8M5 6l1 14a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-14"/></svg>
+          </button>
+        </div>
+
+        <div id="chatScroll" class="conv" aria-live="polite">
+          <div id="chatLog" class="conv-inner"></div>
+        </div>
+
+        <div class="composer-wrap">
+          <div class="composer-inner">
+            <div class="chips" id="quickChips">
+              <button class="chip" type="button" data-q="tính 15% của 2 400 000">Tính 15% của 2 400 000</button>
+              <button class="chip" type="button" data-q="mấy giờ rồi">Mấy giờ rồi?</button>
+              <button class="chip" type="button" data-q="ghi chú: ôn tập nội dung buổi học hôm nay">Ghi chú nhanh</button>
+              <button class="chip" type="button" data-q="thêm việc nộp báo cáo ngày mai">Thêm việc ngày mai</button>
+            </div>
+            <div id="attachPreview" class="small muted" style="display:none"></div>
+            <form id="chatForm" class="composer-box">
+              <button id="attachBtn" class="ib" type="button" title="Đính kèm tệp văn bản (.txt, .md, .csv, .json)">
+                <svg class="i" viewBox="0 0 24 24"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+              </button>
               <input id="attachInput" type="file" accept=".txt,.md,.csv,.json,text/*" hidden>
-              <textarea id="chatInput" rows="2" placeholder="Nhập câu hỏi hoặc lệnh ngắn (Enter để gửi, Shift+Enter xuống dòng)…"></textarea>
-              <button id="sendBtn" class="btn" type="submit">Gửi</button>
+              <textarea id="chatInput" rows="1" placeholder="Hỏi PAOS hoặc nhập lệnh ngắn (Enter gửi, Shift+Enter xuống dòng)…"></textarea>
+              <button id="sendBtn" class="btn sm" style="height:38px;padding:0 14px" type="submit">Gửi</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: HỌC TẬP, GHI CHÚ & VIỆC -->
+      <section id="view-notes" class="view">
+        <div class="topbar">
+          <h1>Học tập, Ghi chú &amp; Việc</h1>
+          <button id="exportNotesBtn" class="btn sec sm" type="button">Xuất .md</button>
+        </div>
+        <div class="wrap">
+          <div class="grid-2">
+            <div class="card pad stack">
+              <h2 style="margin:0;font-size:16px">Ghi chú &amp; Buổi học</h2>
+              <input id="noteTitle" class="inp" type="text" placeholder="Tiêu đề (ví dụ: Buổi học Châm cứu cơ bản)">
+              <select id="noteType" class="inp">
+                <option value="hoc-tap">Ghi chép Buổi học / Cuộc họp</option>
+                <option value="ghi-chu">Ghi chú thường</option>
+              </select>
+              <textarea id="noteBody" class="inp" rows="4" placeholder="Nội dung ghi chú hoặc tóm tắt buổi học…"></textarea>
+              <div class="row">
+                <button id="saveNoteBtn" class="btn" type="button">Lưu ghi chú</button>
+                <button id="summarizeNoteBtn" class="btn sec" type="button">Nhờ AI tóm tắt 3 ý chính</button>
+              </div>
+              <div id="notesList" class="stack"></div>
             </div>
-          </form>
-        </div>
-      </div>
-    </section>
 
-    <!-- TAB 2: GHI CHÚ, BUỔI HỌC & VIỆC -->
-    <section id="tab-notes" class="panel">
-      <div class="grid-2">
-        <div class="card stack">
-          <div class="between">
-            <h2>Ghi chú &amp; Buổi học</h2>
-            <button id="exportNotesBtn" class="btn sec sm" type="button">Xuất .md</button>
-          </div>
-          <input id="noteTitle" type="text" placeholder="Tiêu đề (ví dụ: Buổi học Châm cứu cơ bản)">
-          <select id="noteType">
-            <option value="ghi-chu">Ghi chú thường</option>
-            <option value="hoc-tap">Ghi chép Buổi học / Cuộc họp</option>
-          </select>
-          <textarea id="noteBody" rows="4" placeholder="Nội dung ghi chú hoặc tóm tắt buổi học…"></textarea>
-          <div class="row">
-            <button id="saveNoteBtn" class="btn" type="button">Lưu ghi chú</button>
-            <button id="summarizeNoteBtn" class="btn sec" type="button">Nhờ AI tóm tắt 3 ý chính</button>
-          </div>
-          <div id="notesList" class="stack"></div>
-        </div>
-
-        <div class="card stack">
-          <h2>Việc cần làm</h2>
-          <div class="row">
-            <input id="taskTitle" type="text" placeholder="Nội dung công việc…" style="flex:2">
-            <input id="taskDue" type="date" style="flex:1">
-            <button id="addTaskBtn" class="btn" type="button">Thêm</button>
-          </div>
-          <div id="tasksList" class="stack"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 3: BỘ NÃO & CHỢ KỸ NĂNG .PAOS -->
-    <section id="tab-brain" class="panel">
-      <div class="grid-2">
-        <div class="stack">
-          <div class="card stack">
-            <div class="between">
-              <h2>Bộ não cục bộ</h2>
-              <span id="brainStat" class="badge">0 hạt</span>
+            <div class="card pad stack">
+              <h2 style="margin:0;font-size:16px">Danh sách việc cần làm</h2>
+              <div class="row">
+                <input id="taskTitle" class="inp" type="text" placeholder="Nội dung công việc…" style="flex:2">
+                <input id="taskDue" class="inp" type="date" style="flex:1">
+                <button id="addTaskBtn" class="btn" type="button">Thêm</button>
+              </div>
+              <div id="tasksList" class="stack"></div>
             </div>
-            <p class="muted">Dữ liệu tri thức chuẩn <code>paos/1</code> dùng chung giữa PAOS Android và PAOS Web Lite. Nạp tệp <code>.paos</code> hoặc <code>.paos-kynang.json</code> từ máy của bạn.</p>
-            <div class="row">
-              <button id="importPaosBtn" class="btn" type="button">Nạp tệp .paos / kỹ năng</button>
-              <input id="importPaosFile" type="file" accept=".paos,.json,application/zip,application/json" hidden>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: BỘ NÃO & CHỢ KỸ NĂNG .PAOS -->
+      <section id="view-brain" class="view">
+        <div class="topbar">
+          <h1>Bộ não &amp; Chợ kỹ năng .paos</h1>
+          <span id="brainStat" class="tag">0 hạt</span>
+        </div>
+        <div class="wrap">
+          <div class="grid-2">
+            <div class="stack">
+              <div class="card pad stack">
+                <h2 style="margin:0;font-size:16px">Bộ não cục bộ (chuẩn paos/1)</h2>
+                <p class="muted" style="margin:0">Tương thích hoàn toàn với PAOS Android. Nạp tệp <code>.paos</code> hoặc <code>.paos-kynang.json</code> từ máy của bạn.</p>
+                <div class="row">
+                  <button id="importPaosBtn" class="btn" type="button">Nạp tệp .paos / kỹ năng</button>
+                  <input id="importPaosFile" type="file" accept=".paos,.json,application/zip,application/json" hidden>
+                </div>
+                <div id="paosMsg" class="muted small"></div>
+
+                <h3 style="margin:6px 0 0;font-size:14px">Thêm tri thức nhanh từ văn bản</h3>
+                <input id="seedSource" class="inp" type="text" placeholder="Tên nguồn (ví dụ: giao-trinh-duoc-lieu)">
+                <textarea id="seedText" class="inp" rows="3" placeholder="Dán đoạn tài liệu (tối thiểu 40 ký tự) để tách thành Hạt…"></textarea>
+                <button id="addSeedBtn" class="btn sec" type="button">Tách thành Hạt</button>
+              </div>
+
+              <div class="card pad stack">
+                <h2 style="margin:0;font-size:16px">Kỹ năng đang cài</h2>
+                <div id="skillsList" class="stack"></div>
+              </div>
             </div>
-            <div id="paosMsg" class="muted small"></div>
 
-            <h3>Thêm tri thức nhanh từ văn bản</h3>
-            <input id="seedSource" type="text" placeholder="Tên nguồn (ví dụ: giao-trinh-duoc-lieu)">
-            <textarea id="seedText" rows="3" placeholder="Dán đoạn tài liệu (tối thiểu 40 ký tự) để tách thành Hạt tri thức…"></textarea>
-            <button id="addSeedBtn" class="btn sec" type="button">Tách thành Hạt</button>
-          </div>
+            <div class="stack">
+              <div class="card pad stack">
+                <div class="between">
+                  <h2 style="margin:0;font-size:16px">Chợ kỹ năng cộng đồng</h2>
+                  <button id="reloadMarketBtn" class="btn ghost sm" type="button">Tải lại</button>
+                </div>
+                <p class="muted small" style="margin:0">Gói mở chuẩn Apache-2.0 / CC0, tự động kiểm SHA-256 trước khi nạp.</p>
+                <div id="marketList" class="stack"></div>
+              </div>
 
-          <div class="card stack">
-            <h2>Kỹ năng đang cài</h2>
-            <div id="skillsList" class="stack"></div>
-          </div>
-        </div>
-
-        <div class="stack">
-          <div class="card stack">
-            <div class="between">
-              <h2>Chợ kỹ năng cộng đồng</h2>
-              <button id="reloadMarketBtn" class="btn ghost sm" type="button">Tải lại</button>
+              <div class="card pad stack">
+                <h2 style="margin:0;font-size:16px">Gói .paos đã nạp</h2>
+                <div id="packsList" class="stack"></div>
+              </div>
             </div>
-            <p class="muted small">Gói mở chuẩn Apache-2.0 / CC0, kiểm tra toàn vẹn SHA-256 trước khi nạp vào trình duyệt.</p>
-            <div id="marketList" class="stack"></div>
-          </div>
-
-          <div class="card stack">
-            <h2>Gói .paos đã nạp</h2>
-            <div id="packsList" class="stack"></div>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <!-- TAB 4: CÀI ĐẶT AI (BYOK) & SAO LƯU -->
-    <section id="tab-settings" class="panel">
-      <div class="grid-2">
-        <div class="card stack">
-          <h2>Kết nối AI bằng khóa của chính bạn (BYOK)</h2>
-          <p class="muted">Khóa API chỉ lưu trong trình duyệt trên máy bạn và gửi trực tiếp tới nhà cung cấp AI, không đi qua máy chủ trung gian.</p>
-
-          <label class="small muted">Nhà cung cấp AI</label>
-          <select id="aiProvider"></select>
-          <div id="providerNote" class="muted small"></div>
-
-          <label class="small muted">Tên mô hình (Model)</label>
-          <input id="aiModel" type="text" list="modelSuggestions" placeholder="Ví dụ: deepseek-chat">
-          <datalist id="modelSuggestions"></datalist>
-
-          <label class="small muted" id="baseUrlLabel">Địa chỉ API (Base URL — tuỳ chọn)</label>
-          <input id="aiBaseUrl" type="url" placeholder="Để trống dùng địa chỉ mặc định">
-
-          <label class="small muted">Khóa API (API Key)</label>
-          <div class="row">
-            <input id="aiKey" type="password" autocomplete="off" placeholder="Dán khóa API của bạn…" style="flex:1">
-            <button id="toggleKeyBtn" class="btn ghost sm" type="button">Hiện</button>
-          </div>
-
-          <div class="row">
-            <button id="saveAiBtn" class="btn" type="button">Lưu cấu hình</button>
-            <button id="testAiBtn" class="btn sec" type="button">Kiểm tra kết nối</button>
-            <button id="clearKeyBtn" class="btn danger sm" type="button">Xoá khóa</button>
-          </div>
-          <div id="aiMsg" class="muted small"></div>
+      <!-- VIEW 5: CÀI ĐẶT AI & SAO LƯU -->
+      <section id="view-settings" class="view">
+        <div class="topbar">
+          <h1>Cài đặt AI (BYOK) &amp; Sao lưu</h1>
         </div>
+        <div class="wrap">
+          <div class="grid-2">
+            <div class="card pad stack">
+              <h2 style="margin:0;font-size:16px">Kết nối AI bằng khóa của chính bạn</h2>
+              <p class="muted" style="margin:0">Khóa API chỉ lưu trong trình duyệt trên máy bạn, gửi trực tiếp tới hãng AI.</p>
 
-        <div class="stack">
-          <div class="card stack">
-            <h2>Sao lưu &amp; Khôi phục dữ liệu</h2>
-            <p class="muted">Xuất toàn bộ hội thoại, ghi chú, việc và hạt tri thức ra tệp <code>.json</code> để chuyển máy. <strong>Mặc định KHÔNG xuất khóa API</strong> để tránh lộ khóa.</p>
-            <div class="row">
-              <button id="exportBackupBtn" class="btn sec" type="button">Xuất sao lưu (.json)</button>
-              <button id="importBackupBtn" class="btn ghost" type="button">Khôi phục từ tệp</button>
-              <input id="importBackupFile" type="file" accept=".json,application/json" hidden>
+              <label class="small muted">Nhà cung cấp AI</label>
+              <select id="aiProvider" class="inp"></select>
+              <div id="providerNote" class="muted small"></div>
+
+              <label class="small muted">Tên mô hình (Model)</label>
+              <input id="aiModel" class="inp" type="text" list="modelSuggestions" placeholder="Ví dụ: deepseek-chat">
+              <datalist id="modelSuggestions"></datalist>
+
+              <label class="small muted">Địa chỉ API (Base URL — tuỳ chọn)</label>
+              <input id="aiBaseUrl" class="inp" type="url" placeholder="Để trống dùng địa chỉ mặc định">
+
+              <label class="small muted">Khóa API (API Key)</label>
+              <div class="row">
+                <input id="aiKey" class="inp" type="password" autocomplete="off" placeholder="Dán khóa API của bạn…" style="flex:1">
+                <button id="toggleKeyBtn" class="btn ghost sm" type="button">Hiện</button>
+              </div>
+
+              <div class="row">
+                <button id="saveAiBtn" class="btn" type="button">Lưu cấu hình</button>
+                <button id="testAiBtn" class="btn sec" type="button">Kiểm tra kết nối</button>
+                <button id="clearKeyBtn" class="btn danger sm" type="button">Xoá khóa</button>
+              </div>
+              <div id="aiMsg" class="muted small"></div>
             </div>
-            <div id="backupMsg" class="muted small"></div>
-          </div>
 
-          <div class="card stack">
-            <h2>Điều khoản &amp; Cảnh báo y khoa</h2>
-            <p class="muted small">
-              1. <strong>Khóa API tự trả phí:</strong> Bạn tự tạo, tự trả phí và tự chịu trách nhiệm với điều khoản của nhà cung cấp AI (DeepSeek, Google, OpenAI, Anthropic…).<br>
-              2. <strong>Riêng tư cục bộ:</strong> PAOS Web Lite không có máy chủ thu thập dữ liệu cá nhân của bạn.<br>
-              3. <strong>Cảnh báo y khoa:</strong> Mọi nội dung liên quan đến y khoa / sức khỏe chỉ mang tính tham khảo, <strong>không dùng để chẩn đoán, kê đơn hay thay thế bác sĩ điều trị</strong>.
-            </p>
+            <div class="stack">
+              <div class="card pad stack">
+                <h2 style="margin:0;font-size:16px">Sao lưu &amp; Khôi phục</h2>
+                <p class="muted" style="margin:0">Xuất toàn bộ hội thoại, ghi chú, việc và hạt tri thức ra tệp <code>.json</code>. <strong>Mặc định KHÔNG xuất khóa API.</strong></p>
+                <div class="row">
+                  <button id="exportBackupBtn" class="btn sec" type="button">Xuất sao lưu (.json)</button>
+                  <button id="importBackupBtn" class="btn ghost" type="button">Khôi phục từ tệp</button>
+                  <input id="importBackupFile" type="file" accept=".json,application/json" hidden>
+                </div>
+                <div id="backupMsg" class="muted small"></div>
+              </div>
+
+              <div class="card pad stack">
+                <h2 style="margin:0;font-size:16px">Điều khoản &amp; Cảnh báo y khoa</h2>
+                <p class="muted small" style="margin:0">
+                  1. <strong>Khóa API tự trả phí:</strong> Bạn tự tạo, tự trả phí và tự chịu trách nhiệm với điều khoản hãng AI.<br>
+                  2. <strong>Riêng tư cục bộ:</strong> PAOS Web Lite chạy 100% trên trình duyệt, không thu thập dữ liệu cá nhân.<br>
+                  3. <strong>Cảnh báo y khoa:</strong> Mọi nội dung liên quan đến y khoa chỉ để tham khảo học tập, <strong>không dùng để chẩn đoán, kê đơn hay điều trị</strong>.
+                </p>
+              </div>
+            </div>
           </div>
         </div>
-      </div>
-    </section>
-  </main>
+      </section>
+    </main>
+  </div>
+
+  <!-- BOTTOM NAV (Mobile < 900px) -->
+  <nav class="tabs" aria-label="Thanh điều hướng di động">
+    <button data-nav="home" class="on" type="button">
+      <svg class="i" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+      <span>Trang chủ</span>
+    </button>
+    <button data-nav="notes" type="button">
+      <svg class="i" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      <span>Học tập</span>
+    </button>
+    <button class="fab" data-nav="chat" type="button" title="Mở Trợ lý AI">
+      <svg class="i" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-8 8H7l-4 3v-7a8 8 0 1 1 18-4z"/></svg>
+    </button>
+    <button data-nav="brain" type="button">
+      <svg class="i" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0-6 6c0 2.5 1.5 4.6 3.6 5.5L10 19h4l.4-4.5A6 6 0 0 0 12 3zM9 22h6"/></svg>
+      <span>Bộ não</span>
+    </button>
+    <button data-nav="settings" type="button">
+      <svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span>Cài đặt</span>
+    </button>
+  </nav>
+
+  <div id="toast" class="toast" role="status"></div>
 
   <!-- MODAL ĐIỀU KHOẢN LẦN ĐẦU -->
   <div id="termsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal stack">
-      <h2>Chào mừng đến với PAOS Web Lite</h2>
-      <p class="muted">Trước khi sử dụng, vui lòng xác nhận các nguyên tắc cốt lõi của phiên bản cộng đồng:</p>
-      <ul class="small">
-        <li><strong>Dữ liệu nằm trên máy bạn:</strong> Hội thoại, ghi chú, hạt <code>.paos</code> và khóa API chỉ lưu tại trình duyệt của bạn.</li>
-        <li><strong>Tự chịu trách nhiệm khóa API (BYOK):</strong> Bạn tự cung cấp khóa API hoặc dùng Ollama trên máy cá nhân.</li>
+      <div class="row">
+        <img src="icon.svg" alt="PAOS" style="width:36px;height:36px;border-radius:10px">
+        <h2 style="margin:0;font-size:18px">Chào mừng đến với PAOS Web Lite</h2>
+      </div>
+      <p class="muted" style="margin:0">Phiên bản cộng đồng chạy 100% trên trình duyệt của bạn:</p>
+      <ul class="small" style="margin:0;padding-left:20px">
+        <li><strong>Dữ liệu cục bộ:</strong> Hội thoại, ghi chú, hạt <code>.paos</code> và khóa API chỉ lưu trên máy bạn.</li>
+        <li><strong>Khóa API tự chủ (BYOK):</strong> Bạn tự cung cấp khóa API hoặc dùng Ollama trên máy tính.</li>
         <li><strong>Miễn trừ y khoa:</strong> Nội dung y khoa chỉ để tham khảo học tập, không dùng để chẩn đoán hay điều trị.</li>
       </ul>
-      <div class="row" style="justify-content:flex-end">
+      <div class="row" style="justify-content:flex-end;margin-top:4px">
         <button id="acceptTermsBtn" class="btn" type="button">Tôi đã hiểu và đồng ý</button>
       </div>
     </div>

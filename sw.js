@@ -1,5 +1,5 @@
 /* Service Worker cho PAOS Web Lite: cache tài nguyên tĩnh để chạy offline thực thụ. */
-const CACHE_NAME = 'paos-web-lite-v1';
+const CACHE_NAME = 'paos-web-lite-v2';
 const STATIC_ASSETS = [
   './',
   './index.html',
