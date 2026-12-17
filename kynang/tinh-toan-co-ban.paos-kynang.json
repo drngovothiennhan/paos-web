@@ -1,0 +1,43 @@
+{
+  "chuan": "paos-kynang/1",
+  "id": "tinh-toan-co-ban",
+  "ten": "Tính toán cơ bản",
+  "phienBan": "1.0.0",
+  "nhom": "tinh-toan",
+  "moTa": "Phép tính số học và phần trăm.",
+  "tacGia": "PAOS",
+  "huongDan": "Mọi phép tính phải gọi công cụ tinh, không tự nhẩm. Viết biểu thức bằng + - * / ^ và ngoặc; phần trăm: số*tỉ lệ/100.",
+  "congCu": [
+    "tinh"
+  ],
+  "kichHoat": [
+    "tính",
+    "bao nhiêu",
+    "phần trăm",
+    "%",
+    "cộng",
+    "trừ",
+    "nhân",
+    "chia"
+  ],
+  "vidu": [
+    {
+      "hoi": "tính 15% của 2400000",
+      "goi": {
+        "cong_cu": "tinh",
+        "tham_so": {
+          "bieu_thuc": "2400000*15/100"
+        }
+      }
+    },
+    {
+      "hoi": "12 nhân (3 cộng 4) bằng mấy",
+      "goi": {
+        "cong_cu": "tinh",
+        "tham_so": {
+          "bieu_thuc": "12*(3+4)"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,89 @@
+{
+  "chuan": "paos-cho/1",
+  "goi": [
+    {
+      "id": "hoc-va-on-bai",
+      "ten": "Học và ôn bài",
+      "moTa": "Phương pháp tự kiểm tra, tóm tắt ba ý và lên lịch ôn lặp lại, dùng cho mọi môn.",
+      "tacGia": "Cộng đồng PAOS",
+      "phienBan": "1.0.0",
+      "giayPhep": "CC0-1.0",
+      "soHat": 0,
+      "soKyNang": 3,
+      "kichThuoc": 2289,
+      "nhom": [
+        "hoc-hoi"
+      ],
+      "congCu": [],
+      "yKhoa": null,
+      "tep": "goi/hoc-va-on-bai.paos",
+      "sha256": "b58a91bb5270eecebd185394059c4108deea57e89671c53ef47d744e99b7e3ea",
+      "canhBao": []
+    },
+    {
+      "id": "nhac-viec-ghi-chu",
+      "ten": "Nhắc việc và ghi chú nhanh",
+      "moTa": "Ghi nhanh ý tưởng, thêm việc có hạn và xem giờ bằng công cụ có sẵn của PAOS.",
+      "tacGia": "Cộng đồng PAOS",
+      "phienBan": "1.0.0",
+      "giayPhep": "CC0-1.0",
+      "soHat": 0,
+      "soKyNang": 3,
+      "kichThuoc": 2099,
+      "nhom": [
+        "cong-cu"
+      ],
+      "congCu": [
+        "ghi_chu",
+        "gio_ngay",
+        "them_viec"
+      ],
+      "yKhoa": null,
+      "tep": "goi/nhac-viec-ghi-chu.paos",
+      "sha256": "8d693c497284647ffe1bacab5155111417cf8c2512cba56ccc0b4992eb305256",
+      "canhBao": [
+        "Có kỹ năng ghi chú hoặc thêm việc vào máy người dùng"
+      ]
+    },
+    {
+      "id": "soan-thao-hang-ngay",
+      "ten": "Soạn thảo hằng ngày",
+      "moTa": "Ba kỹ năng giúp soạn lời chào, thư cảm ơn và tóm tắt cuộc họp thành ý chính.",
+      "tacGia": "Cộng đồng PAOS",
+      "phienBan": "1.0.0",
+      "giayPhep": "CC0-1.0",
+      "soHat": 0,
+      "soKyNang": 3,
+      "kichThuoc": 2508,
+      "nhom": [
+        "tu-duy"
+      ],
+      "congCu": [],
+      "yKhoa": null,
+      "tep": "goi/soan-thao-hang-ngay.paos",
+      "sha256": "322ab02038c1c52acad264cca20918c64cfaecb6377a5b513d9c44eda476804a",
+      "canhBao": []
+    },
+    {
+      "id": "tinh-toan-doi-song",
+      "ten": "Tính toán đời sống",
+      "moTa": "Chia tiền, tính giảm giá, tiền lãi đơn giản bằng công cụ tính, không tính nhẩm.",
+      "tacGia": "Cộng đồng PAOS",
+      "phienBan": "1.0.0",
+      "giayPhep": "CC0-1.0",
+      "soHat": 0,
+      "soKyNang": 3,
+      "kichThuoc": 2087,
+      "nhom": [
+        "tinh-toan"
+      ],
+      "congCu": [
+        "tinh"
+      ],
+      "yKhoa": null,
+      "tep": "goi/tinh-toan-doi-song.paos",
+      "sha256": "672ad35827257e38725c44293b9df6bc472d0cb08b430b86d502ad525194fc2f",
+      "canhBao": []
+    }
+  ]
+}

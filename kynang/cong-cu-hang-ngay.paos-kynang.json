@@ -1,0 +1,41 @@
+{
+  "chuan": "paos-kynang/1",
+  "id": "cong-cu-hang-ngay",
+  "ten": "Công cụ hằng ngày",
+  "phienBan": "1.0.0",
+  "nhom": "cong-cu",
+  "moTa": "Ghi chú, thêm việc, xem giờ.",
+  "tacGia": "PAOS",
+  "huongDan": "Ghi nhanh thì gọi ghi_chu; việc cần làm thì gọi them_viec, hạn dạng YYYY-MM-DD nếu người dùng nói ngày; hỏi giờ ngày thì gọi gio_ngay.",
+  "congCu": [
+    "ghi_chu",
+    "them_viec",
+    "gio_ngay"
+  ],
+  "kichHoat": [
+    "ghi chú",
+    "ghi nhớ",
+    "thêm việc",
+    "nhắc",
+    "mấy giờ",
+    "hôm nay ngày"
+  ],
+  "vidu": [
+    {
+      "hoi": "ghi chú mai họp khoa 8h",
+      "goi": {
+        "cong_cu": "ghi_chu",
+        "tham_so": {
+          "noi_dung": "mai họp khoa 8h"
+        }
+      }
+    },
+    {
+      "hoi": "mấy giờ rồi",
+      "goi": {
+        "cong_cu": "gio_ngay",
+        "tham_so": {}
+      }
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "chuan": "paos-kynang/1",
+  "id": "hoc-tu-tri-thuc",
+  "ten": "Học từ tri thức đã nạp",
+  "phienBan": "1.0.0",
+  "nhom": "hoc-hoi",
+  "moTa": "Tìm trong tri thức người dùng đã nạp.",
+  "tacGia": "PAOS",
+  "huongDan": "Với câu hỏi về nội dung chuyên môn, gọi công cụ tim_tri_thuc trước, chỉ trả lời theo đoạn tìm được và ghi nguồn. Không thấy đoạn liên quan thì nói chưa có trong tri thức đã nạp.",
+  "congCu": [
+    "tim_tri_thuc"
+  ],
+  "kichHoat": [
+    "theo tài liệu",
+    "trong kho",
+    "tra cứu",
+    "tìm trong",
+    "giáo trình",
+    "tài liệu"
+  ],
+  "vidu": [
+    {
+      "hoi": "tìm trong kho về huyệt hợp cốc",
+      "goi": {
+        "cong_cu": "tim_tri_thuc",
+        "tham_so": {
+          "cau_hoi": "huyệt hợp cốc"
+        }
+      }
+    }
+  ]
+}

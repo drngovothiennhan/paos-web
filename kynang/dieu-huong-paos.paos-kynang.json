@@ -1,0 +1,40 @@
+{
+  "chuan": "paos-kynang/1",
+  "id": "dieu-huong-paos",
+  "ten": "Điều hướng PAOS",
+  "phienBan": "1.0.0",
+  "nhom": "dieu-huong",
+  "moTa": "Mở màn hình và ứng dụng.",
+  "tacGia": "PAOS",
+  "huongDan": "Khi người dùng muốn mở một màn hình PAOS hoặc ứng dụng trên máy, gọi mo_man_hinh hoặc mo_ung_dung với đúng tên người dùng nói.",
+  "congCu": [
+    "mo_man_hinh",
+    "mo_ung_dung"
+  ],
+  "kichHoat": [
+    "mở",
+    "vào",
+    "chuyển tới",
+    "đi tới"
+  ],
+  "vidu": [
+    {
+      "hoi": "cho em xem các thông báo",
+      "goi": {
+        "cong_cu": "mo_man_hinh",
+        "tham_so": {
+          "man": "thông báo"
+        }
+      }
+    },
+    {
+      "hoi": "mở zalo",
+      "goi": {
+        "cong_cu": "mo_ung_dung",
+        "tham_so": {
+          "ten": "Zalo"
+        }
+      }
+    }
+  ]
+}
