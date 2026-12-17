@@ -1,5 +1,5 @@
 /* Service Worker cho PAOS Web Lite: cache tài nguyên tĩnh để chạy offline thực thụ. */
-const CACHE_NAME = 'paos-web-lite-v2';
+const CACHE_NAME = 'paos-web-lite-v3';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -8,7 +8,8 @@ const STATIC_ASSETS = [
   './providers.js',
   './storage.js',
   './app.js',
-  './icon.svg',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
   './manifest.webmanifest',
   './kynang/ds.json',
   './cho-ky-nang/index.json',

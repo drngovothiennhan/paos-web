@@ -159,7 +159,7 @@ function makeMemoryStorage() {
   });
 
   await test('5. Đủ tệp PWA và manifest.webmanifest hợp lệ', () => {
-    for (const f of ['index.html', 'styles.css', 'app.js', 'providers.js', 'storage.js', 'nao.js', 'manifest.webmanifest', 'sw.js', 'icon.svg', 'README.md', 'LICENSE']) {
+    for (const f of ['index.html', 'styles.css', 'app.js', 'providers.js', 'storage.js', 'nao.js', 'manifest.webmanifest', 'sw.js', 'icons/icon-192.png', 'icons/icon-512.png', 'README.md', 'LICENSE']) {
       assert(fs.existsSync(path.join(ROOT, f)), 'Thiếu tệp: ' + f);
     }
     const mf = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.webmanifest'), 'utf8'));
